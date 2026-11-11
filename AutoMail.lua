@@ -1,9 +1,12 @@
 local ADDON_NAME, _ = ...
+local ADDON_MSG = "|cffB0C4DE["..ADDON_NAME.."]|r"
 
 BAM_SavedVars = BAM_SavedVars or { Items = {}, Recipient = "Sales-Draenor" }
+local SavedVars = BAM_SavedVars
 
 local MAX_MAIL_ATTACHMENTS = 12
 local BATCH_SEND_DELAY = 1.5
+
 
 hooksecurefunc("MailFrameTab_OnClick", function(self, tabID)
     if tabID == 3 then
@@ -29,6 +32,7 @@ function AutoMailFrameMixin:OnLoad()
     self.moreMailToSend = false
     self.isSending = false
 
+    self:RegisterEvent("VARIABLES_LOADED")
     self:RegisterEvent("BAG_UPDATE_DELAYED")
     self:RegisterEvent("MAIL_SHOW")
     self:RegisterEvent("MAIL_CLOSED")
@@ -58,7 +62,14 @@ function AutoMailFrameMixin:TriggerRendering()
 end
 
 function AutoMailFrameMixin:OnEvent(event, ...)
-    if event == "MAIL_CLOSED" then
+    if event == "VARIABLES_LOADED" then
+        SavedVars = BAM_SavedVars
+        if WOW_PROJECT_ID == WOW_PROJECT_MAINLINE then
+            SavedVars.Recipient = "Sales-Draenor"
+        else
+            SavedVars.Recipient = "Sales Sales"
+        end
+    elseif event == "MAIL_CLOSED" then
         self.moreMailToSend = false
         self.isSending = false
         self:Hide()
@@ -134,7 +145,7 @@ function AutoMailFrameMixin:ProcessBagData(uniqueBagItems)
 end
 
 function AutoMailFrameMixin:RenderListElements()
-    self.RecipientText:SetText("Recipient: |cffffffff"..(BAM_SavedVars.Recipient or "Unknown").."|r")
+    self.RecipientText:SetText("Recipient: |cffffffff"..(SavedVars.Recipient or "Unknown").."|r")
 
     local container = self.ScrollFrame.Content
 
@@ -145,7 +156,7 @@ function AutoMailFrameMixin:RenderListElements()
 
     local displayList = {}
     for id, item in pairs(self.bagData) do
-        item.isAllowed = (BAM_SavedVars.Items[id] ~= nil)
+        item.isAllowed = (SavedVars.Items[id] ~= nil)
         table.insert(displayList, item)
     end
 
@@ -239,12 +250,12 @@ function AutoMailFrameMixin:ToggleItemSelection(item)
     local itemID = item.ID
     local itemName = item.name
 
-    if BAM_SavedVars.Items[itemID] then
-        BAM_SavedVars.Items[itemID] = nil
-        print("|cffB0C4DE["..ADDON_NAME.."]|r |cffff0000Removed|r item from list: "..itemName.." ("..itemID..")")
+    if SavedVars.Items[itemID] then
+        SavedVars.Items[itemID] = nil
+        print(ADDON_MSG.." |cffff0000Removed|r item from list: "..itemName.." ("..itemID..")")
     else
-        BAM_SavedVars.Items[itemID] = itemName
-        print("|cffB0C4DE["..ADDON_NAME.."]|r |cff00ff00Added|r item to list: "..itemName.." ("..itemID..")")
+        SavedVars.Items[itemID] = itemName
+        print(ADDON_MSG.." |cff00ff00Added|r item to list: "..itemName.." ("..itemID..")")
     end
 
     self:TriggerRendering()
@@ -257,9 +268,9 @@ function AutoMailFrameMixin:SendMailBatch()
         return
     end
 
-    local recipient = BAM_SavedVars.Recipient
+    local recipient = SavedVars.Recipient
     if not recipient or recipient == "" then
-        print("|cffB0C4DE["..ADDON_NAME.."]|r |cffff0000Error:|r No recipient set!")
+        print(ADDON_MSG.." |cffff0000Error:|r No recipient set!")
         self.isSending = false
         return
     end
@@ -271,7 +282,7 @@ function AutoMailFrameMixin:SendMailBatch()
     self.moreMailToSend = false
 
     local toSend = {}
-    for id, _ in pairs(BAM_SavedVars.Items) do
+    for id, _ in pairs(SavedVars.Items) do
         local item = self.bagData[id]
         if item then
             table.insert(toSend, item)
@@ -295,10 +306,10 @@ function AutoMailFrameMixin:SendMailBatch()
 
     if itemsAttached > 0 then
         local suffix = self.moreMailToSend and " (more to follow...)" or ""
-        print("|cffB0C4DE["..ADDON_NAME.."]|r Sending "..itemsAttached.." item(s) to "..recipient..suffix)
+        print(ADDON_MSG.." Sending "..itemsAttached.." item(s) to "..recipient..suffix)
         SendMail(recipient, "AutoMail package", "")
     else
         self.isSending = false
-        print("|cffB0C4DE["..ADDON_NAME.."]|r Nothing left to send.")
+        print(ADDON_MSG.." Nothing left to send.")
     end
 end
