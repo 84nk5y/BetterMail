@@ -1,8 +1,7 @@
 local ADDON_NAME, _ = ...
 local ADDON_MSG = "|cffB0C4DE["..ADDON_NAME.."]|r"
 
-BAM_SavedVars = BAM_SavedVars or { Items = {}, Recipient = "Sales-Draenor" }
-local SavedVars = BAM_SavedVars
+local SavedVars = nil
 
 local MAX_MAIL_ATTACHMENTS = 12
 local BATCH_SEND_DELAY = 1.5
@@ -32,7 +31,7 @@ function AutoMailFrameMixin:OnLoad()
     self.moreMailToSend = false
     self.isSending = false
 
-    self:RegisterEvent("VARIABLES_LOADED")
+    self:RegisterEvent("ADDON_LOADED")
     self:RegisterEvent("BAG_UPDATE_DELAYED")
     self:RegisterEvent("MAIL_SHOW")
     self:RegisterEvent("MAIL_CLOSED")
@@ -62,9 +61,13 @@ function AutoMailFrameMixin:TriggerRendering()
 end
 
 function AutoMailFrameMixin:OnEvent(event, ...)
-    if event == "VARIABLES_LOADED" then
+    if event == "ADDON_LOADED" and ... == ADDON_NAME then
+        self:UnregisterEvent("ADDON_LOADED")
+
+        BAM_SavedVars = BAM_SavedVars or { Items = {}, Recipient = nil }
         SavedVars = BAM_SavedVars
-        if WOW_PROJECT_ID == WOW_PROJECT_MAINLINE then
+
+        if not SavedVars.Recipient and WOW_PROJECT_ID == WOW_PROJECT_MAINLINE then
             SavedVars.Recipient = "Sales-Draenor"
         else
             SavedVars.Recipient = "Sales Sales"
